@@ -443,6 +443,12 @@ describe.sequential('M2 admin store services', () => {
     if (confirmError) throw confirmError
 
     await a.context.admin
+      .from('store_orders')
+      .update({ order_kind: 'gateway_verification' })
+      .eq('id', String(checkoutData.order_id))
+      .eq('workshop_id', a.workshopId)
+
+    await a.context.admin
       .from('workshop_payment_configs')
       .update({ verified_at: null })
       .eq('id', config.id)

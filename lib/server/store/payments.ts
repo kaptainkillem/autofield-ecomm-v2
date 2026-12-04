@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto'
 import {
+  type CheckoutResponse,
   type PaymentConfigListDTO,
   type PaymentConfigMetadataDTO,
   type PaymentConfigWriteInput,
@@ -10,6 +12,12 @@ import {
   encryptMerchantCredential,
   loadMerchantCredentialKeyringFromEnv,
 } from '@/lib/payments/crypto'
+import {
+  generateGuestAccessToken,
+  hashBufferToPostgresBytea,
+  hashGuestAccessToken,
+} from '@/lib/payments/guest-token'
+import { buildSignedPayFastCheckout } from '@/lib/payments/payfast-checkout'
 import type { StoreAdminContext } from '@/lib/server/store/admin-auth'
 import { StoreDomainError } from '@/lib/server/store/errors'
 import type { Tables } from '@/types/database'
@@ -214,7 +222,7 @@ export async function verifyPaymentConfig(
 
   const { data: order, error: orderError } = await context.admin
     .from('store_orders')
-    .select('id, payment_status, gateway_payment_id, total_cents, workshop_id')
+    .select('id, order_kind, payment_status, gateway_payment_id, total_cents, workshop_id')
     .eq('id', input.checkoutOrderId)
     .eq('workshop_id', context.workshopId)
     .maybeSingle()
@@ -224,6 +232,13 @@ export async function verifyPaymentConfig(
     throw new StoreDomainError(
       'VALIDATION_ERROR',
       'Verification requires a paid order from this workshop.',
+      422,
+    )
+  }
+  if (order.order_kind !== 'gateway_verification') {
+    throw new StoreDomainError(
+      'VALIDATION_ERROR',
+      'Verification requires a gateway_verification order.',
       422,
     )
   }
@@ -310,4 +325,86 @@ export function parsePaymentMode(value: string) {
     )
   }
   return parsed.data
+}
+
+export async function createAdminVerificationCheckout(
+  context: StoreAdminContext,
+  mode: 'sandbox' | 'live',
+): Promise<CheckoutResponse> {
+  if (mode === 'live' && process.env.PAYFAST_ALLOW_LIVE !== 'true') {
+    throw new StoreDomainError(
+      'FORBIDDEN',
+      'Live PayFast mode is disabled in this environment.',
+      403,
+    )
+  }
+
+  const config = await getConfig(context, mode)
+  if (!config) {
+    throw new StoreDomainError(
+      'NOT_FOUND',
+      'Save a payment configuration for this mode first.',
+      404,
+    )
+  }
+
+  const guestToken = generateGuestAccessToken()
+  const guestTokenHash = hashGuestAccessToken(guestToken)
+  const amountCents = 500
+  const idempotencyKey = `verification:${context.workshopId}:${mode}:${config.config_version}`
+  const requestHash = createHash('sha256')
+    .update(`gateway-verification:${mode}:${config.config_version}`, 'utf8')
+    .digest('hex')
+
+  const { data: rpc, error } = await context.admin.rpc(
+    'create_payment_verification_checkout',
+    {
+      p_workshop_id: context.workshopId,
+      p_mode: mode,
+      p_amount_cents: amountCents,
+      p_idempotency_key: idempotencyKey,
+      p_request_hash: requestHash,
+      p_guest_token_hash: hashBufferToPostgresBytea(guestTokenHash),
+    },
+  )
+
+  if (error) throw error
+  const result = (rpc ?? {}) as Record<string, unknown>
+
+  if (result.ok !== true) {
+    const reason = String(result.reason ?? 'verification_checkout_failed')
+    if (reason === 'config_already_verified') {
+      throw new StoreDomainError(
+        'CONFLICT',
+        'This payment configuration is already verified.',
+        409,
+      )
+    }
+    throw new StoreDomainError(
+      'VALIDATION_ERROR',
+      'The verification checkout could not be created.',
+      422,
+    )
+  }
+
+  const modeFromResult = result.mode === 'live' ? 'live' : 'sandbox'
+  const payment = await buildSignedPayFastCheckout({
+    context,
+    config,
+    orderId: String(result.order_id),
+    orderNumber: String(result.order_number),
+    amountCents: Number(result.amount_cents),
+    customerName: 'Gateway verification',
+    customerEmail: 'gateway-verification@autofield.invalid',
+    mPaymentId: String(result.m_payment_id),
+    mode: modeFromResult,
+  })
+
+  return {
+    orderId: String(result.order_id),
+    orderNumber: String(result.order_number),
+    guestAccessToken: guestToken,
+    paymentExpiresAt: String(result.payment_expires_at),
+    payment,
+  }
 }

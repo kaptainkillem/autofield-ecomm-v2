@@ -54,7 +54,7 @@ const nextConfig: NextConfig = {
               "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
               "frame-ancestors 'none'",
               "base-uri 'self'",
-              "form-action 'self'",
+              "form-action 'self' https://www.payfast.co.za https://sandbox.payfast.co.za",
             ].join('; '),
           },
         ],

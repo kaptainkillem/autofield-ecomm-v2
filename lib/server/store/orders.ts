@@ -86,6 +86,7 @@ export async function listAdminOrders(
     .from('store_orders')
     .select('*', { count: 'exact' })
     .eq('workshop_id', context.workshopId)
+    .eq('order_kind', 'store')
 
   if (query.paymentStatus) request = request.eq('payment_status', query.paymentStatus)
   if (query.fulfillmentStatus) {
@@ -234,6 +235,15 @@ export async function transitionAdminOrderFulfillment(
   orderId: string,
   input: FulfillmentTransitionInput,
 ): Promise<AdminOrderDetailDTO> {
+  const order = await getOrderRow(context, orderId)
+  if (order.order_kind !== 'store') {
+    throw new StoreDomainError(
+      'VALIDATION_ERROR',
+      'Gateway verification orders cannot enter the pickup workflow.',
+      422,
+    )
+  }
+
   const { data, error } = await context.admin.rpc(
     'transition_store_order_fulfillment',
     {

@@ -1833,6 +1833,7 @@ export type Database = {
           needs_admin_attention: boolean
           offline_refund_cents: number
           order_number: string
+          order_kind: string
           paid_at: string | null
           payment_status: string
           picked_up_at: string | null
@@ -1875,6 +1876,7 @@ export type Database = {
           needs_admin_attention?: boolean
           offline_refund_cents?: number
           order_number: string
+          order_kind?: string
           paid_at?: string | null
           payment_status?: string
           picked_up_at?: string | null
@@ -1917,6 +1919,7 @@ export type Database = {
           needs_admin_attention?: boolean
           offline_refund_cents?: number
           order_number?: string
+          order_kind?: string
           paid_at?: string | null
           payment_status?: string
           picked_up_at?: string | null
@@ -2296,6 +2299,25 @@ export type Database = {
           p_expected_stock_qty: number | null
           p_product_id: string
           p_reason: string
+          p_workshop_id: string
+        }
+        Returns: Json
+      }
+      claim_store_notification_outbox: {
+        Args: {
+          p_limit?: number
+          p_max_attempts?: number
+          p_stale_minutes?: number
+        }
+        Returns: Json
+      }
+      create_payment_verification_checkout: {
+        Args: {
+          p_amount_cents: number
+          p_guest_token_hash: string
+          p_idempotency_key: string
+          p_mode: string
+          p_request_hash: string
           p_workshop_id: string
         }
         Returns: Json

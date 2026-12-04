@@ -330,6 +330,38 @@ export const publicProductListSchema = z
 
 export type PublicProductListDTO = z.infer<typeof publicProductListSchema>
 
+export const publicStorefrontPickupSchema = z
+  .object({
+    address: z.string(),
+    businessHours: z.string(),
+    pickupInstructions: z.string(),
+    returnPolicy: z.string(),
+  })
+  .strict()
+
+export const publicStorefrontSchema = z
+  .object({
+    workshop: z
+      .object({
+        slug: z.string().min(1).max(120),
+        name: z.string().min(1).max(200),
+      })
+      .strict(),
+    storeEnabled: z.boolean(),
+    checkoutEnabled: z.boolean(),
+    vat: publicVatSchema,
+    pickup: publicStorefrontPickupSchema,
+    items: z.array(publicProductSchema),
+    categories: z.array(z.string().min(1).max(100)),
+    page: z.number().int().min(1),
+    pageSize: z.number().int().min(1),
+    total: z.number().int().nonnegative(),
+    hasNextPage: z.boolean(),
+  })
+  .strict()
+
+export type PublicStorefrontDTO = z.infer<typeof publicStorefrontSchema>
+
 export const publicProductListQuerySchema = paginationQuerySchema.extend({
   q: z.string().trim().max(100).optional(),
   category: z.string().trim().max(100).optional(),
@@ -551,6 +583,27 @@ export const guestOrderStatusSchema = z
 
 export type GuestOrderStatusDTO = z.infer<typeof guestOrderStatusSchema>
 
+export const guestOrderAccessRequestSchema = z
+  .object({
+    guestAccessToken: z.string().min(43).max(683),
+  })
+  .strict()
+
+export type GuestOrderAccessRequest = z.infer<
+  typeof guestOrderAccessRequestSchema
+>
+
+export const guestOrderAccessResponseSchema = z
+  .object({
+    orderId: idSchema,
+    expiresAt: isoDateTimeSchema,
+  })
+  .strict()
+
+export type GuestOrderAccessResponse = z.infer<
+  typeof guestOrderAccessResponseSchema
+>
+
 export const adminOrderSummarySchema = z
   .object({
     orderId: idSchema,
@@ -591,7 +644,7 @@ export type StoreOrderEventDTO = z.infer<typeof orderEventSchema>
 
 export const adminOrderDetailSchema = adminOrderSummarySchema
   .extend({
-    items: z.array(orderItemSnapshotSchema).min(1),
+    items: z.array(orderItemSnapshotSchema),
     vat: publicVatSchema,
     pickup: pickupDetailsSchema,
     adminNotes: z.string().max(5000).nullable(),

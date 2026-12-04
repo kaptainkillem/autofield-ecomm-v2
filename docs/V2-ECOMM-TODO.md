@@ -252,9 +252,11 @@ Vic can begin UX and adapter work without waiting for the bootstrap merge:
 - [x] Atomic, audited stock adjustments.
 - [x] Secure product-image upload.
 - [x] Store activation prerequisite validation.
-- [ ] Public catalog query helpers.
+- [x] Public catalog query helpers.
 
 > **Dev A M2 status (4 Dec 2026):** tenant-bound admin guard, settings status/activation, encrypted per-mode PayFast configuration and verification, product/stock/image APIs, and order management APIs are implemented. 93 unit tests, 22 integration tests and the build pass; integration fixtures leave zero test users/workshops/products/images behind. Branch remains local and unpushed.
+
+> **Dev A M3 status (4 Dec 2026):** public storefront/catalog DTO, guest checkout with rotating token hashes, guest access exchange/status, dedicated `gateway_verification` checkout orders, four-layer PayFast ITN handling, CSP `form-action` allow-list, and the notification outbox worker with stale-lock reclaim and max-attempt cap are implemented. The additive M3 migration is applied to `autofield-ecomm` and recorded in migration history. 98 unit tests, 28 integration tests and the build pass; post-suite checks show zero test users/workshops/store rows/images. Branch remains local and unpushed.
 
 #### Vic
 
@@ -268,13 +270,13 @@ Vic can begin UX and adapter work without waiting for the bootstrap merge:
 
 #### Je
 
-- [ ] Checkout creation and idempotency handling.
-- [ ] Guest token exchange/status endpoint.
-- [ ] PayFast hosted-form payload generation.
-- [ ] CSP update for documented PayFast hosts.
-- [ ] Four-layer ITN verification.
-- [ ] Persist exact duplicates, conflicts, mismatches and late payments correctly.
-- [ ] Start notification outbox worker.
+- [x] Checkout creation and idempotency handling.
+- [x] Guest token exchange/status endpoint.
+- [x] PayFast hosted-form payload generation.
+- [x] CSP update for documented PayFast hosts.
+- [x] Four-layer ITN verification.
+- [x] Persist exact duplicates, conflicts, mismatches and late payments correctly.
+- [x] Start notification outbox worker.
 
 #### Vic
 

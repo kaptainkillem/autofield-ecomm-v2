@@ -34,6 +34,14 @@ merchant credentials, and payment state must never be sent as browser input.
       "slug": "example-mechanics",
       "name": "Example Mechanics"
     },
+    "storeEnabled": true,
+    "checkoutEnabled": true,
+    "pickup": {
+      "address": "1 Main Road, Johannesburg, 2001",
+      "businessHours": "Mon-Fri 08:00-17:00",
+      "pickupInstructions": "Bring your order number to the front desk.",
+      "returnPolicy": "Returns and refunds are handled directly with Example Mechanics."
+    },
     "vat": {
       "isRegistered": true,
       "rateBps": 1500,
@@ -140,16 +148,40 @@ passphrase is never returned.
 
 ## Guest order status
 
+### `POST /api/store/orders/0e8c63d6-58f8-4d33-b5df-20e94fca6a8f/access`
+
+Exchanges the raw token returned once by checkout for a scoped HttpOnly guest
+cookie. The checkout response also sets this cookie directly.
+
+```json
+{
+  "guestAccessToken": "f0f4b6e3c2ad4d36a9e0d2dd89925dc69c683ea454e44aee9e1f1ef51d84c393"
+}
+```
+
+Response:
+
+```json
+{
+  "data": {
+    "orderId": "0e8c63d6-58f8-4d33-b5df-20e94fca6a8f",
+    "expiresAt": "2026-12-05T12:00:00+02:00"
+  }
+}
+```
+
 ### `GET /api/store/orders/0e8c63d6-58f8-4d33-b5df-20e94fca6a8f/status`
 
 Headers:
 
 ```http
-Authorization: Bearer f0f4b6e3c2ad4d36a9e0d2dd89925dc69c683ea454e44aee9e1f1ef51d84c393
+x-guest-order-token: f0f4b6e3c2ad4d36a9e0d2dd89925dc69c683ea454e44aee9e1f1ef51d84c393
 ```
 
-An HttpOnly cookie set after a one-time token exchange is also acceptable. A raw
-order ID without the token must not reveal the order.
+The HttpOnly guest-order cookie set by checkout/access is preferred. An
+authenticated customer whose `customer_profile_id` matches the order may also
+view it. A raw order ID without either authorization method must not reveal the
+order.
 
 ```json
 {
@@ -374,6 +406,40 @@ response.
   "passphrase": "sandbox-passphrase"
 }
 ```
+
+### `POST /api/admin/store/payments/sandbox/verification-checkout`
+
+Creates a tagged `gateway_verification` order for R5.00 without requiring
+`checkout_enabled`, products or stock. The response uses the normal
+`CheckoutResponse` shape.
+
+```json
+{
+  "data": {
+    "orderId": "f0e1d2c3-b4a5-4678-9abc-def012345678",
+    "orderNumber": "VER-1043",
+    "guestAccessToken": "f0f4b6e3c2ad4d36a9e0d2dd89925dc69c683ea454e44aee9e1f1ef51d84c393",
+    "paymentExpiresAt": "2026-12-04T12:30:00+02:00",
+    "payment": {
+      "provider": "payfast",
+      "mode": "sandbox",
+      "actionUrl": "https://sandbox.payfast.co.za/eng/process",
+      "method": "POST",
+      "fields": [
+        { "name": "merchant_id", "value": "10000100" },
+        { "name": "merchant_key", "value": "sandbox-checkout-key" },
+        { "name": "m_payment_id", "value": "00000000-0000-4000-8000-000000000000" },
+        { "name": "amount", "value": "5.00" },
+        { "name": "item_name", "value": "Order VER-1043" },
+        { "name": "signature", "value": "0123456789abcdef0123456789abcdef" }
+      ]
+    }
+  }
+}
+```
+
+After the real ITN completes, call the verification endpoint with that order and
+the PayFast transaction reference.
 
 ### `POST /api/admin/store/payments/sandbox/verification`
 
