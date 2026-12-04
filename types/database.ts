@@ -2307,6 +2307,26 @@ export type Database = {
         Args: {
           p_limit?: number
           p_max_attempts?: number
+          p_order_id?: string | null
+          p_stale_minutes?: number
+          p_workshop_id?: string | null
+        }
+        Returns: Json
+      }
+      reconcile_store_order_payment: {
+        Args: {
+          p_action: string
+          p_actor_user_id: string
+          p_expected_version: number
+          p_order_id: string
+          p_payment_event_id: string | null
+          p_reason: string
+          p_workshop_id: string
+        }
+        Returns: Json
+      }
+      sweep_store_payment_expiry: {
+        Args: {
           p_stale_minutes?: number
         }
         Returns: Json

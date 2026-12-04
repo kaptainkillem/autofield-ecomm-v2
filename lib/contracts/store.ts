@@ -68,6 +68,10 @@ export const orderEventTypeSchema = z.enum([
   'order_cancelled',
   'admin_note',
   'payment_verification_recorded',
+  'payment_reconciled',
+  'payment_review_acknowledged',
+  'payment_expiry_flagged',
+  'notification_retry_requested',
 ])
 
 export const apiErrorCodeSchema = z.enum([
@@ -642,6 +646,39 @@ export const orderEventSchema = z
 
 export type StoreOrderEventDTO = z.infer<typeof orderEventSchema>
 
+export const storeNotificationStatusSchema = z.enum([
+  'pending',
+  'sending',
+  'sent',
+  'failed',
+  'skipped',
+])
+
+export const adminNotificationDeliverySchema = z
+  .object({
+    status: storeNotificationStatusSchema,
+    attemptCount: z.number().int().nonnegative(),
+    lastError: z.string().max(2000).nullable(),
+    sentAt: isoDateTimeSchema.nullable(),
+    nextAttemptAt: isoDateTimeSchema.nullable(),
+  })
+  .strict()
+
+export type AdminNotificationDeliveryDTO = z.infer<
+  typeof adminNotificationDeliverySchema
+>
+
+export const adminOrderNotificationSummarySchema = z
+  .object({
+    orderPaid: adminNotificationDeliverySchema.nullable(),
+    readyForPickup: adminNotificationDeliverySchema.nullable(),
+  })
+  .strict()
+
+export type AdminOrderNotificationSummaryDTO = z.infer<
+  typeof adminOrderNotificationSummarySchema
+>
+
 export const adminOrderDetailSchema = adminOrderSummarySchema
   .extend({
     items: z.array(orderItemSnapshotSchema),
@@ -655,6 +692,7 @@ export const adminOrderDetailSchema = adminOrderSummarySchema
     gatewayStatus: z.string().max(100).nullable(),
     paidAt: isoDateTimeSchema.nullable(),
     pickedUpAt: isoDateTimeSchema.nullable(),
+    notifications: adminOrderNotificationSummarySchema,
     events: z.array(orderEventSchema),
   })
   .strict()
@@ -742,6 +780,68 @@ export const cancelOrderInputSchema = z
   .strict()
 
 export type CancelOrderInput = z.infer<typeof cancelOrderInputSchema>
+
+export const orderReconciliationActionSchema = z.enum([
+  'reprocess_verified_event',
+  'acknowledge_review',
+])
+
+export type OrderReconciliationAction = z.infer<
+  typeof orderReconciliationActionSchema
+>
+
+export const adminOrderReconcileInputSchema = z
+  .object({
+    action: orderReconciliationActionSchema,
+    paymentEventId: idSchema.optional(),
+    expectedVersion: z.number().int().nonnegative(),
+    reason: z.string().trim().min(3).max(2000),
+  })
+  .strict()
+  .superRefine((input, ctx) => {
+    if (input.action === 'reprocess_verified_event' && !input.paymentEventId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['paymentEventId'],
+        message: 'A verified payment event is required for reconciliation',
+      })
+    }
+    if (input.action === 'acknowledge_review' && input.paymentEventId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['paymentEventId'],
+        message: 'Acknowledge review does not accept a payment event',
+      })
+    }
+  })
+
+export type AdminOrderReconcileInput = z.infer<
+  typeof adminOrderReconcileInputSchema
+>
+
+export const adminOrderReconcileResultSchema = z
+  .object({
+    action: orderReconciliationActionSchema,
+    outcome: z.enum(['processed', 'review_acknowledged']),
+    order: adminOrderDetailSchema,
+  })
+  .strict()
+
+export type AdminOrderReconcileResultDTO = z.infer<
+  typeof adminOrderReconcileResultSchema
+>
+
+export const adminNotificationRetryResultSchema = z
+  .object({
+    orderId: idSchema,
+    requeued: z.number().int().nonnegative(),
+    notifications: adminOrderNotificationSummarySchema,
+  })
+  .strict()
+
+export type AdminNotificationRetryResultDTO = z.infer<
+  typeof adminNotificationRetryResultSchema
+>
 
 // ---------------------------------------------------------------------------
 // Payment configuration

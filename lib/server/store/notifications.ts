@@ -1,4 +1,13 @@
+import {
+  adminNotificationDeliverySchema,
+  adminNotificationRetryResultSchema,
+  adminOrderNotificationSummarySchema,
+  type AdminNotificationRetryResultDTO,
+  type AdminOrderNotificationSummaryDTO,
+} from '@/lib/contracts/store'
 import { sendEmail } from '@/lib/email'
+import type { StoreAdminContext } from '@/lib/server/store/admin-auth'
+import { StoreDomainError } from '@/lib/server/store/errors'
 import { createSuperAdminClient } from '@/lib/super-admin'
 import type { Tables } from '@/types/database'
 
@@ -7,6 +16,21 @@ type OrderRow = Tables<'store_orders'>
 type SettingsRow = Tables<'business_settings'>
 
 const MAX_ATTEMPTS = 5
+
+/** Removes addresses, URLs, provider keys and token-shaped values. */
+export function sanitizeNotificationError(value: string | null): string | null {
+  if (!value) return null
+
+  const sanitized = value
+    .replace(/https?:\/\/\S+/gi, '[url]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}\b/gi, 'Bearer [redacted]')
+    .replace(/\b(?:sk|pk|re|rk)_[A-Za-z0-9_-]{6,}\b/g, '[redacted]')
+    .replace(/\b[a-fA-F0-9]{32,}\b/g, '[redacted]')
+    .slice(0, 2000)
+
+  return sanitized || null
+}
 
 function money(cents: number): string {
   return `R ${(cents / 100).toLocaleString('en-ZA', {
@@ -125,7 +149,10 @@ async function markFailed(
   }
 }
 
-export async function processStoreNotificationOutbox(limit = 10) {
+export async function processStoreNotificationOutbox(
+  limit = 10,
+  filter?: { workshopId?: string; orderId?: string },
+) {
   const admin = createSuperAdminClient()
   const { data: claimed, error: claimError } = await admin.rpc(
     'claim_store_notification_outbox',
@@ -133,6 +160,8 @@ export async function processStoreNotificationOutbox(limit = 10) {
       p_limit: limit,
       p_max_attempts: MAX_ATTEMPTS,
       p_stale_minutes: 5,
+      p_workshop_id: filter?.workshopId ?? null,
+      p_order_id: filter?.orderId ?? null,
     },
   )
 
@@ -224,4 +253,134 @@ export async function processStoreNotificationOutbox(limit = 10) {
   }
 
   return { claimed: rows.length, sent, failed }
+}
+
+function mapNotificationDelivery(row: OutboxRow) {
+  return adminNotificationDeliverySchema.parse({
+    status: row.status,
+    attemptCount: row.attempt_count,
+    lastError: sanitizeNotificationError(row.last_error),
+    sentAt: row.sent_at,
+    nextAttemptAt: row.next_attempt_at,
+  })
+}
+
+export async function loadAdminOrderNotificationSummary(
+  admin: ReturnType<typeof createSuperAdminClient>,
+  workshopId: string,
+  orderId: string,
+): Promise<AdminOrderNotificationSummaryDTO> {
+  const { data, error } = await admin
+    .from('store_notification_outbox')
+    .select('*')
+    .eq('workshop_id', workshopId)
+    .eq('order_id', orderId)
+    .in('event_type', ['order_paid', 'order_ready_for_pickup'])
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+
+  const orderPaid = data?.find((row) => row.event_type === 'order_paid')
+  const readyForPickup = data?.find(
+    (row) => row.event_type === 'order_ready_for_pickup',
+  )
+
+  return adminOrderNotificationSummarySchema.parse({
+    orderPaid: orderPaid ? mapNotificationDelivery(orderPaid) : null,
+    readyForPickup: readyForPickup
+      ? mapNotificationDelivery(readyForPickup)
+      : null,
+  })
+}
+
+export async function retryFailedOrderNotifications(
+  context: StoreAdminContext,
+  orderId: string,
+): Promise<AdminNotificationRetryResultDTO> {
+  const { data: order, error: orderError } = await context.admin
+    .from('store_orders')
+    .select('id')
+    .eq('id', orderId)
+    .eq('workshop_id', context.workshopId)
+    .eq('order_kind', 'store')
+    .maybeSingle()
+
+  if (orderError) throw orderError
+  if (!order) {
+    throw new StoreDomainError('NOT_FOUND', 'Order not found.', 404)
+  }
+
+  const { data: failedRows, error: failedError } = await context.admin
+    .from('store_notification_outbox')
+    .select('*')
+    .eq('workshop_id', context.workshopId)
+    .eq('order_id', orderId)
+    .eq('status', 'failed')
+    .order('created_at', { ascending: true })
+
+  if (failedError) throw failedError
+  const rows = failedRows ?? []
+
+  if (rows.length === 0) {
+    return adminNotificationRetryResultSchema.parse({
+      orderId,
+      requeued: 0,
+      notifications: await loadAdminOrderNotificationSummary(
+        context.admin,
+        context.workshopId,
+        orderId,
+      ),
+    })
+  }
+
+  const { error: auditError } = await context.admin
+    .from('store_order_events')
+    .insert(
+      rows.map((row) => ({
+        workshop_id: context.workshopId,
+        order_id: orderId,
+        event_type: 'notification_retry_requested',
+        actor_user_id: context.userId,
+        note: `Retry requested for ${row.event_type}`,
+        metadata: {
+          outbox_id: row.id,
+          event_type: row.event_type,
+          previous_status: row.status,
+          previous_attempt_count: row.attempt_count,
+          previous_error: sanitizeNotificationError(row.last_error),
+        },
+      })) as never,
+    )
+
+  if (auditError) throw auditError
+
+  const { data: requeuedRows, error: requeueError } = await context.admin
+    .from('store_notification_outbox')
+    .update({
+      status: 'pending',
+      attempt_count: 0,
+      next_attempt_at: null,
+      last_error: null,
+      updated_at: new Date().toISOString(),
+    } as never)
+    .eq('workshop_id', context.workshopId)
+    .eq('order_id', orderId)
+    .eq('status', 'failed')
+    .in(
+      'id',
+      rows.map((row) => row.id),
+    )
+    .select('id')
+
+  if (requeueError) throw requeueError
+
+  return adminNotificationRetryResultSchema.parse({
+    orderId,
+    requeued: requeuedRows?.length ?? 0,
+    notifications: await loadAdminOrderNotificationSummary(
+      context.admin,
+      context.workshopId,
+      orderId,
+    ),
+  })
 }

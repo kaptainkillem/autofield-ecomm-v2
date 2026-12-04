@@ -74,15 +74,21 @@ afterEach(async () => {
 
 describe.sequential('M3 email outbox', () => {
   it('sends once, uses VAT-free wording for a non-VAT workshop, and never repeats', async () => {
-    await paidOrderWithOutbox()
+    const { orderId } = await paidOrderWithOutbox()
 
-    const first = await processStoreNotificationOutbox()
+    const first = await processStoreNotificationOutbox(10, {
+      workshopId: tenant.workshopId,
+      orderId,
+    })
     expect(first.sent).toBe(1)
     expect(sendEmailMock).toHaveBeenCalledTimes(1)
     const call = sendEmailMock.mock.calls[0][0]
     expect(call.html).not.toContain('VAT included')
 
-    const second = await processStoreNotificationOutbox()
+    const second = await processStoreNotificationOutbox(10, {
+      workshopId: tenant.workshopId,
+      orderId,
+    })
     expect(second.claimed).toBe(0)
     expect(sendEmailMock).toHaveBeenCalledTimes(1)
 
@@ -147,7 +153,12 @@ describe.sequential('M3 email outbox', () => {
     const staleId = rows?.find((row) => row.dedupe_key.startsWith('stale:'))?.id
     const { data: claimed, error: claimError } = await tenant.context.admin.rpc(
       'claim_store_notification_outbox',
-      { p_limit: 10, p_max_attempts: 5, p_stale_minutes: 5 },
+      {
+        p_limit: 10,
+        p_max_attempts: 5,
+        p_stale_minutes: 5,
+        p_workshop_id: tenant.workshopId,
+      },
     )
     if (claimError) throw claimError
 

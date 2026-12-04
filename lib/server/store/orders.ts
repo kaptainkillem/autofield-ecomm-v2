@@ -1,9 +1,12 @@
 import {
   adminOrderDetailSchema,
   adminOrderListSchema,
+  adminOrderReconcileResultSchema,
   type AdminOrderDetailDTO,
   type AdminOrderListDTO,
   type AdminOrderListQuery,
+  type AdminOrderReconcileInput,
+  type AdminOrderReconcileResultDTO,
   type AdminOrderSummaryDTO,
   type CancelOrderInput,
   type FulfillmentTransitionInput,
@@ -11,6 +14,7 @@ import {
 } from '@/lib/contracts/store'
 import type { StoreAdminContext } from '@/lib/server/store/admin-auth'
 import { StoreDomainError } from '@/lib/server/store/errors'
+import { loadAdminOrderNotificationSummary } from '@/lib/server/store/notifications'
 import type { Tables } from '@/types/database'
 
 type OrderRow = Tables<'store_orders'>
@@ -150,25 +154,31 @@ export async function getAdminOrderDetail(
 ): Promise<AdminOrderDetailDTO> {
   const row = await getOrderRow(context, orderId)
 
-  const [itemsResult, eventsResult, settingsResult] = await Promise.all([
-    context.admin
-      .from('store_order_items')
-      .select('*')
-      .eq('order_id', orderId)
-      .eq('workshop_id', context.workshopId)
-      .order('name_snapshot', { ascending: true }),
-    context.admin
-      .from('store_order_events')
-      .select('*')
-      .eq('order_id', orderId)
-      .eq('workshop_id', context.workshopId)
-      .order('created_at', { ascending: true }),
-    context.admin
-      .from('business_settings')
-      .select('phone, contact_email')
-      .eq('workshop_id', context.workshopId)
-      .maybeSingle(),
-  ])
+  const [itemsResult, eventsResult, settingsResult, notifications] =
+    await Promise.all([
+      context.admin
+        .from('store_order_items')
+        .select('*')
+        .eq('order_id', orderId)
+        .eq('workshop_id', context.workshopId)
+        .order('name_snapshot', { ascending: true }),
+      context.admin
+        .from('store_order_events')
+        .select('*')
+        .eq('order_id', orderId)
+        .eq('workshop_id', context.workshopId)
+        .order('created_at', { ascending: true }),
+      context.admin
+        .from('business_settings')
+        .select('phone, contact_email')
+        .eq('workshop_id', context.workshopId)
+        .maybeSingle(),
+      loadAdminOrderNotificationSummary(
+        context.admin,
+        context.workshopId,
+        orderId,
+      ),
+    ])
 
   if (itemsResult.error) throw itemsResult.error
   if (eventsResult.error) throw eventsResult.error
@@ -198,6 +208,7 @@ export async function getAdminOrderDetail(
     gatewayStatus: row.gateway_status,
     paidAt: row.paid_at,
     pickedUpAt: row.picked_up_at,
+    notifications,
     events: (eventsResult.data ?? []).map(mapEvent),
   })
 }
@@ -310,4 +321,61 @@ export async function cancelAdminOrder(
   }
 
   return getAdminOrderDetail(context, orderId)
+}
+
+function mapReconcileFailure(reason: string): never {
+  if (reason === 'order_not_found') {
+    throw new StoreDomainError('NOT_FOUND', 'Order not found.', 404)
+  }
+  if (reason === 'version_conflict') {
+    throw new StoreDomainError(
+      'CONFLICT',
+      'This order changed since it was loaded. Reload and retry.',
+      409,
+    )
+  }
+
+  const safeReason = reason.replaceAll('_', ' ').slice(0, 200)
+  throw new StoreDomainError(
+    'VALIDATION_ERROR',
+    `Payment reconciliation was rejected: ${safeReason}.`,
+    422,
+  )
+}
+
+export async function reconcileAdminOrder(
+  context: StoreAdminContext,
+  orderId: string,
+  input: AdminOrderReconcileInput,
+): Promise<AdminOrderReconcileResultDTO> {
+  const { data, error } = await context.admin.rpc(
+    'reconcile_store_order_payment',
+    {
+      p_workshop_id: context.workshopId,
+      p_order_id: orderId,
+      p_action: input.action,
+      p_payment_event_id: input.paymentEventId ?? null,
+      p_expected_version: input.expectedVersion,
+      p_actor_user_id: context.userId,
+      p_reason: input.reason,
+    },
+  )
+
+  if (error) throw error
+
+  const result = (data ?? {}) as Record<string, unknown>
+  if (result.ok !== true) {
+    mapReconcileFailure(String(result.reason ?? 'reconciliation_failed'))
+  }
+
+  const outcome =
+    result.outcome === 'review_acknowledged'
+      ? ('review_acknowledged' as const)
+      : ('processed' as const)
+
+  return adminOrderReconcileResultSchema.parse({
+    action: input.action,
+    outcome,
+    order: await getAdminOrderDetail(context, orderId),
+  })
 }
