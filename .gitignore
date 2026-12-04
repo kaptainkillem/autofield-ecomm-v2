@@ -12,11 +12,14 @@ next-env.d.ts
 # --- Environment Variables (CRITICAL) ---
 # We keep .env.example, but ignore all actual secret files
 .env
-.env.local
-.env.production
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+
+# --- Test Artifacts ---
+/playwright-report/
+/test-results/
+/blob-report/
+/coverage/
 
 # --- Docker & Database ---
 # Ignore the actual database storage and local overrides
