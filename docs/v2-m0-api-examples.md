@@ -644,7 +644,15 @@ moves stock.
 
 ## Sales summary
 
-### `GET /api/admin/store/sales-summary?from=2026-12-01&to=2026-12-31`
+### `GET /api/admin/store/sales-summary`
+
+The endpoint is read-only. `from` and `to` must be supplied together or omitted
+together. When omitted, the server resolves the current calendar month in
+`Africa/Johannesburg` and echoes the resolved dates.
+
+```http
+GET /api/admin/store/sales-summary?from=2026-12-01&to=2026-12-31
+```
 
 ```json
 {
@@ -659,6 +667,17 @@ moves stock.
     "needsAttentionCount": 0
   }
 }
+```
+
+Sales totals use `paid_at`, exclude `order_kind = 'gateway_verification'`,
+pending orders and cancelled orders, and remain strictly scoped to the calling
+workshop. `needsAttentionCount` is the current count of non-cancelled store
+orders needing attention and is not date-filtered.
+
+The equivalent default request returns the current Johannesburg month:
+
+```http
+GET /api/admin/store/sales-summary
 ```
 
 ## Browser integration rules

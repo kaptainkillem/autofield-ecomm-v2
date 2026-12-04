@@ -907,10 +907,26 @@ export type PaymentVerificationInput = z.infer<
 
 export const storeSalesSummaryQuerySchema = z
   .object({
-    from: isoDateSchema,
-    to: isoDateSchema,
+    from: isoDateSchema.optional(),
+    to: isoDateSchema.optional(),
   })
   .strict()
+  .superRefine((query, ctx) => {
+    if (Boolean(query.from) !== Boolean(query.to)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [query.from ? 'to' : 'from'],
+        message: 'Provide both from and to, or neither',
+      })
+    }
+    if (query.from && query.to && query.from > query.to) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['to'],
+        message: 'The to date must be on or after the from date',
+      })
+    }
+  })
 
 export type StoreSalesSummaryQuery = z.infer<
   typeof storeSalesSummaryQuerySchema
