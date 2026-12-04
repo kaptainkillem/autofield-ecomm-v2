@@ -258,6 +258,8 @@ Vic can begin UX and adapter work without waiting for the bootstrap merge:
 
 > **Dev A M3 status (4 Dec 2026):** public storefront/catalog DTO, guest checkout with rotating token hashes, guest access exchange/status, dedicated `gateway_verification` checkout orders, four-layer PayFast ITN handling, CSP `form-action` allow-list, and the notification outbox worker with stale-lock reclaim and max-attempt cap are implemented. The additive M3 migration is applied to `autofield-ecomm` and recorded in migration history. 98 unit tests, 28 integration tests and the build pass; post-suite checks show zero test users/workshops/store rows/images. Branch remains local and unpushed.
 
+> **Dev A M4 status (4 Dec 2026):** expired-attempt ITN guard, expiry/stale-pending sweep, tenant-scoped reconciliation (`reprocess_verified_event` / `acknowledge_review`), sanitised notification delivery summaries, failed-only notification retry, and scoped non-blocking outbox delivery are implemented. The additive M4 migration is applied to `autofield-ecomm` and recorded in migration history. M4 backend is complete locally: 102 unit tests, 38 integration tests and the build pass; post-suite checks show zero test users/workshops/store rows/images. Branch remains local and unpushed.
+
 #### Vic
 
 - [ ] Complete admin settings/payments/products pages.

@@ -533,6 +533,115 @@ how the workshop handled the issue privately.
 Only eligible unpaid orders can be cancelled. A late verified payment still
 creates a payment-review outcome.
 
+### `GET /api/admin/store/orders/{id}`
+
+`AdminOrderDetailDTO` includes non-sensitive notification delivery state. The
+server sanitises provider errors before returning them; emails, URLs, bearer
+values and token-shaped secrets are redacted.
+
+```json
+{
+  "data": {
+    "orderId": "0e8c63d6-58f8-4d33-b5df-20e94fca6a8f",
+    "orderNumber": "ORD-1042",
+    "paymentStatus": "payment_review_required",
+    "needsAdminAttention": true,
+    "notifications": {
+      "orderPaid": {
+        "status": "failed",
+        "attemptCount": 5,
+        "lastError": "SMTP 550 rejected [email]",
+        "sentAt": null,
+        "nextAttemptAt": null
+      },
+      "readyForPickup": {
+        "status": "sent",
+        "attemptCount": 1,
+        "lastError": null,
+        "sentAt": "2026-12-04T12:20:00+02:00",
+        "nextAttemptAt": null
+      }
+    }
+  }
+}
+```
+
+The example is abbreviated; all other `AdminOrderDetailDTO` fields are still
+returned.
+
+### `POST /api/admin/store/orders/{id}/reconcile`
+
+Reprocess a stored, fully verified payment event. This is not a manual
+mark-as-paid shortcut: the stored event must have verified signature, source IP
+and S2S confirmation, and every amount, merchant, configuration, conflict,
+cancellation and expiry invariant must still pass.
+
+```json
+{
+  "action": "reprocess_verified_event",
+  "paymentEventId": "5b0e4f8c-5f9a-4a6c-9a1e-1a4f5f1e2b3c",
+  "expectedVersion": 4,
+  "reason": "Replayed the verified sandbox ITN after transient processing failure."
+}
+```
+
+Acknowledge a reviewed payment without changing its payment history:
+
+```json
+{
+  "action": "acknowledge_review",
+  "expectedVersion": 5,
+  "reason": "Checked against the PayFast merchant dashboard; refund handled offline."
+}
+```
+
+Both actions append a `store_order_events` audit entry with the admin actor.
+Responses use `{ action, outcome, order }`, where `outcome` is `processed` or
+`review_acknowledged`. Stale versions return `409`.
+
+### `POST /api/admin/store/orders/{id}/notifications/retry`
+
+Requeues only failed notification rows for that workshop and order. Sent,
+sending and pending rows are untouched. The previous sanitised failure is
+recorded in `store_order_events` before the row is requeued in place.
+
+```json
+{
+  "data": {
+    "orderId": "0e8c63d6-58f8-4d33-b5df-20e94fca6a8f",
+    "requeued": 1,
+    "notifications": {
+      "orderPaid": {
+        "status": "pending",
+        "attemptCount": 0,
+        "lastError": null,
+        "sentAt": null,
+        "nextAttemptAt": null
+      },
+      "readyForPickup": null
+    }
+  }
+}
+```
+
+## Internal payment sweep
+
+### `POST /api/internal/store/payment-sweep`
+
+Requires `Authorization: Bearer <CRON_SECRET>`. The sweep marks expired attempts
+`abandoned`, flags stale pending orders with a structured
+`stale_pending_payment:*` attention reason, and never deletes payment history or
+moves stock.
+
+```json
+{
+  "data": {
+    "expiredAttempts": 1,
+    "flaggedOrders": 1
+  }
+}
+```
+
 ## Sales summary
 
 ### `GET /api/admin/store/sales-summary?from=2026-12-01&to=2026-12-31`
