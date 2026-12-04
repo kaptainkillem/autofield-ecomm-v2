@@ -17,6 +17,7 @@ export default defineConfig({
     ],
     testTimeout: 120_000,
     hookTimeout: 120_000,
+    setupFiles: ['tests/integration/setup-env.ts'],
     restoreMocks: true,
     clearMocks: true,
   },

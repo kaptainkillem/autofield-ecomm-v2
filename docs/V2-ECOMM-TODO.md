@@ -247,12 +247,14 @@ Vic can begin UX and adapter work without waiting for the bootstrap merge:
 
 #### Je
 
-- [ ] Admin settings/payment/product/order APIs.
-- [ ] Write-only credential updates and verification reset.
-- [ ] Atomic, audited stock adjustments.
-- [ ] Secure product-image upload.
-- [ ] Store activation prerequisite validation.
+- [x] Admin settings/payment/product/order APIs.
+- [x] Write-only credential updates and verification reset.
+- [x] Atomic, audited stock adjustments.
+- [x] Secure product-image upload.
+- [x] Store activation prerequisite validation.
 - [ ] Public catalog query helpers.
+
+> **Dev A M2 status (4 Dec 2026):** tenant-bound admin guard, settings status/activation, encrypted per-mode PayFast configuration and verification, product/stock/image APIs, and order management APIs are implemented. 93 unit tests, 22 integration tests and the build pass; integration fixtures leave zero test users/workshops/products/images behind. Branch remains local and unpushed.
 
 #### Vic
 

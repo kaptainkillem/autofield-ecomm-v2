@@ -203,20 +203,34 @@ order ID without the token must not reveal the order.
 
 ### `GET /api/admin/store/settings`
 
+Returns `StoreSettingsStatusDTO`. `StoreSettingsDTO` remains unchanged and is
+nested under `settings`.
+
 ```json
 {
   "data": {
-    "storeEnabled": true,
-    "checkoutEnabled": true,
-    "payfastActiveMode": "sandbox",
-    "isVatRegistered": true,
-    "vatNumber": "4123456789",
-    "vatRateBps": 1500,
-    "pickupAddress": "1 Main Road, Johannesburg, 2001",
-    "businessHours": "Mon-Fri 08:00-17:00",
-    "pickupInstructions": "Bring your order number to the front desk.",
-    "returnPolicy": "Returns and refunds are handled directly with Example Mechanics.",
-    "updatedAt": "2026-12-04T12:30:00+02:00"
+    "settings": {
+      "storeEnabled": true,
+      "checkoutEnabled": true,
+      "payfastActiveMode": "sandbox",
+      "isVatRegistered": true,
+      "vatNumber": "4123456789",
+      "vatRateBps": 1500,
+      "pickupAddress": "1 Main Road, Johannesburg, 2001",
+      "businessHours": "Mon-Fri 08:00-17:00",
+      "pickupInstructions": "Bring your order number to the front desk.",
+      "returnPolicy": "Returns and refunds are handled directly with Example Mechanics.",
+      "updatedAt": "2026-12-04T12:30:00+02:00"
+    },
+    "gatewayVerified": true,
+    "activationChecklist": {
+      "gatewayVerified": true,
+      "pickupDetailsConfigured": true,
+      "returnPolicyConfigured": true,
+      "vatConfigured": true,
+      "hasActiveProduct": true,
+      "ready": true
+    }
   }
 }
 ```

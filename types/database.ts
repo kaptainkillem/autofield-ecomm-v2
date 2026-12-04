@@ -1643,7 +1643,6 @@ export type Database = {
         }
         Relationships: []
       }
-    }
       store_inventory_events: {
         Row: {
           actor_user_id: string | null
@@ -2193,6 +2192,7 @@ export type Database = {
         }
         Relationships: []
       }
+    }
     Views: {
       public_business_settings: {
         Row: {

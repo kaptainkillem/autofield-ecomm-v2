@@ -233,6 +233,33 @@ export const storeSettingsSchema = z
 
 export type StoreSettingsDTO = z.infer<typeof storeSettingsSchema>
 
+export const storeActivationChecklistSchema = z
+  .object({
+    gatewayVerified: z.boolean(),
+    pickupDetailsConfigured: z.boolean(),
+    returnPolicyConfigured: z.boolean(),
+    vatConfigured: z.boolean(),
+    hasActiveProduct: z.boolean(),
+    ready: z.boolean(),
+  })
+  .strict()
+
+export type StoreActivationChecklistDTO = z.infer<
+  typeof storeActivationChecklistSchema
+>
+
+export const storeSettingsStatusSchema = z
+  .object({
+    settings: storeSettingsSchema,
+    gatewayVerified: z.boolean(),
+    activationChecklist: storeActivationChecklistSchema,
+  })
+  .strict()
+
+export type StoreSettingsStatusDTO = z.infer<
+  typeof storeSettingsStatusSchema
+>
+
 export const storeSettingsPatchSchema = z
   .object({
     storeEnabled: z.boolean().optional(),
@@ -385,6 +412,17 @@ export const adminProductListSchema = z
   .strict()
 
 export type AdminProductListDTO = z.infer<typeof adminProductListSchema>
+
+export const adminProductListQuerySchema = paginationQuerySchema.extend({
+  q: z.string().trim().max(200).optional(),
+  category: z.string().trim().max(100).optional(),
+  active: z.enum(['true', 'false']).optional(),
+  lowStock: z.enum(['true', 'false']).optional(),
+})
+
+export type AdminProductListQuery = z.infer<
+  typeof adminProductListQuerySchema
+>
 
 // ---------------------------------------------------------------------------
 // Cart and checkout
@@ -755,6 +793,17 @@ export const inventoryEventSchema = z
   .strict()
 
 export type InventoryEventDTO = z.infer<typeof inventoryEventSchema>
+
+export const stockAdjustmentResultSchema = z
+  .object({
+    stockQty: z.number().int().nonnegative(),
+    inventoryEvent: inventoryEventSchema,
+  })
+  .strict()
+
+export type StockAdjustmentResultDTO = z.infer<
+  typeof stockAdjustmentResultSchema
+>
 
 export const payFastItnPayloadSchema = z
   .object({
