@@ -1,10 +1,17 @@
 # V2 M0 Database Inventory and Migration Design
 
-**Status:** Checked-in repository audit complete. Live/staging verification is
-pending the read-only SQL pack in section 9.  
+**Status:** M0 checked-in repository audit complete.
+
+**Target database:** Local `autofield-ecomm` only. The application is not on
+Vercel and currently has no users.
+
+**Hosted verification:** Staging/production drift verification is deferred until
+pre-deployment. The SQL inspection pack in section 9 is retained for that stage
+and is not an M0 blocker.
+
 **Date:** 4 December 2026  
 **Scope:** `schema.sql`, root `migrations/`, `supabase/migrations/`, and
-`types/database.ts`. No database was mutated.
+`types/database.ts`. No database was mutated during M0.
 
 ## 1. Executive summary
 
@@ -33,7 +40,7 @@ pending the read-only SQL pack in section 9.
   forgeable until that escalation path is closed.
 - Do **not** run `schema.sql` or replay legacy root migrations against the
   existing database. Use one new additive migration in
-  `supabase/migrations/` after live verification.
+  `supabase/migrations/` after the local baseline is recorded.
 
 ## 2. Canonical checked-in table inventory
 
@@ -97,8 +104,9 @@ Duplicate filename comparison:
 | `20260731_text_colors.sql` | Byte-identical |
 
 A Supabase CLI-based history and the documented chronological manual workflow
-would therefore produce different schema states. The live migration history
-must be inspected before any baseline is recorded.
+would therefore produce different schema states. The local
+`autofield-ecomm` migration state must be inspected before any baseline is
+recorded. Hosted-environment history is deferred until pre-deployment.
 
 ### Deprecated and unsafe historical migrations
 
@@ -194,8 +202,8 @@ types disagree.
   columns, while application settings code reads and writes them.
 - The app currently works around the missing view type with `as any` in places.
 
-Do not regenerate types until the live schema has been inspected and the M1
-migration is applied.
+Do not regenerate types until the local M1 migrations are applied and the
+resulting local schema has been verified.
 
 ### Public settings view risk
 
@@ -212,8 +220,9 @@ server-derived workshop scoping and a non-sensitive explicit DTO.
 
 ## 6. RLS, grants and function security
 
-The checked-in schema enables RLS on all 24 tables and creates many policies,
-but the exact live policy state remains pending. Specific concerns:
+The checked-in schema enables RLS on all 24 tables and creates many policies.
+The local `autofield-ecomm` policy state must be verified when migrations are
+applied. Specific concerns:
 
 - Existing `SECURITY DEFINER` functions generally do not set a safe
   `search_path`.
@@ -267,7 +276,8 @@ Required remediation before M1 store policies are relied on:
 Existing functions are also broadly executable: no `REVOKE EXECUTE ... FROM
 PUBLIC` was found, and functions such as `get_admin_ids`, `notify_admins`,
 `notify_user` and `cleanup_old_notifications` accept tenant/user arguments. The
-live ACL inventory in the SQL pack must confirm the actual exposure before M1.
+M1 security migration must apply explicit grants regardless. The SQL pack will
+confirm the hosted ACL state again at pre-deployment.
 
 ## 7. Storage inventory and store images
 
@@ -279,32 +289,49 @@ Existing buckets/policies visible in checked-in SQL:
   manage.
 
 `assets` is the intended product-image bucket. The first path segment is checked
-against `current_workshop_id()` (`schema.sql:1560-1584`). The bucket's live MIME
-and size limits must be confirmed by the SQL pack.
+against `current_workshop_id()` (`schema.sql:1560-1584`). Bucket MIME and size
+limits should be checked locally and rechecked from hosted metadata before
+deployment.
 
 For V2 store product images, prefer authenticated server-side upload through the
 admin API, with server validation and a path such as
 `<workshop_id>/store-products/<uuid>.<ext>`. Do not expose service-role uploads to
 the browser.
 
-## 8. Checked-in-vs-live drift status
+## 8. Verification status
 
-The following statements are **not yet verified** and must be resolved from the
-SQL pack results:
+### Current local context
 
-- Actual live table/column/constraint/index differences.
-- Actual live RLS policies, grants and forced-RLS state.
-- Actual function definitions, `SECURITY DEFINER` flags and `search_path`.
-- Actual Storage bucket limits and policies.
-- Actual migration-history records.
-- Whether production is ahead of or behind either checked-in tree.
+- `autofield-ecomm` is the target database.
+- The application has no users and is not deployed to Vercel.
+- M0 is closed against the checked-in repository audit and the documented local
+  target, not against a hosted environment.
+- M1 may be developed and rehearsed locally with a backup and a separate
+  disposable database.
+- `store_enabled` and `checkout_enabled` must remain `false` by default.
 
-No M1 migration may be applied to production until this section is replaced with
-verified results.
+### Deferred until pre-deployment
 
-## 9. Read-only SQL inspection pack
+The following hosted checks do not block local M0/M1 development and must run
+before the first deployment:
 
-Run each block separately in the Supabase SQL Editor against **staging first**
+- Hosted table/column/constraint/index differences.
+- Hosted RLS policies, grants and forced-RLS state.
+- Hosted function definitions, `SECURITY DEFINER` flags and `search_path`.
+- Hosted Storage bucket limits and policies.
+- Hosted migration-history records.
+- Whether any hosted environment is ahead of or behind either checked-in tree.
+
+No hosted migration may be applied until the section 9 pack has been run against
+that environment and the baseline has been reviewed.
+
+## 9. Read-only SQL inspection pack (pre-deployment)
+
+This pack is retained for pre-deployment verification and can also be used as an
+optional local metadata check. It is **not an M0 close-out gate** and does not
+block local M1 development.
+
+When hosted environments exist, run each block separately against staging first
 and then production. Every query returns metadata only; no customer rows,
 payment credential values, email credentials or Storage object contents are
 selected.
@@ -520,7 +547,7 @@ order by version;
 Do not query or paste `statements` unless specifically required; it can be
 large and may contain historical operational detail.
 
-## 10. Migration authority and production baselining
+## 10. Migration authority and local baselining
 
 ### Authority
 
@@ -528,29 +555,28 @@ large and may contain historical operational detail.
 - Root `migrations/` is frozen and must not be replayed, renumbered, or edited
   except for a clearly labelled archival note.
 - `schema.sql` is a reference snapshot, not an executable deployment mechanism.
-- Generated types must be regenerated from the verified database after M1 is
+- Generated types must be regenerated from the verified local schema after M1 is
   applied.
 - The current Supabase directory is incomplete: it has only 3 of the historical
-  changes. It must be baselined against the verified production schema, not
-  treated as a from-scratch migration set and not pushed to an empty project as
-  if it represented V1.
+  changes. It must be baselined against `autofield-ecomm`, not treated as a
+  from-scratch migration set.
 
-### Baseline procedure (do not execute during M0)
+### Local baseline and rehearsal
 
-1. Receive and store the SQL pack results for staging and production.
-2. Take a verified production database backup/snapshot.
-3. Compare both environments with the checked-in schema and each other.
-4. Reconcile any existing live drift manually; do not hide it inside the M1
-   store migration.
-5. Establish a zero-diff baseline for `supabase_migrations.schema_migrations`
-   using a reviewed Supabase CLI baseline/repair procedure. Do not modify
-   business tables during baselining.
-6. Create the M1 store migration after the baseline is recorded.
-7. Rehearse M1 on a production-like staging copy.
-8. Verify RLS, grants, RPC security, migration rerun rejection, V1 regressions,
-   and rollback/disable behaviour.
-9. Apply to production only with release-owner approval and a documented
-   rollback or feature-disable path.
+1. Inspect the local `autofield-ecomm` schema and migration history.
+2. Take a verified local backup before applying any M1 migration.
+3. Rehearse both new migrations on a separate disposable local database.
+4. Establish the local `supabase_migrations.schema_migrations` baseline without
+   modifying business tables.
+5. Apply the pre-M1 security migration, then the additive store migration.
+6. Verify RLS, grants, RPC security, V1 regressions, cross-tenant tests and
+   rollback/disable behaviour.
+7. Do not reset `autofield-ecomm`; any reset requires explicit approval.
+8. Before the first hosted deployment, rerun the section 9 pack against the
+   hosted environment, reconcile drift, back up, and repeat the baseline review.
+
+Production application remains a pre-deployment activity, not part of local M1
+delivery.
 
 ## 11. M1 store schema blueprint
 
@@ -983,8 +1009,21 @@ Responsibilities:
 
 ## 14. M1 acceptance criteria
 
-- [ ] Live/staging SQL pack results recorded and drift reconciled.
-- [ ] Migration authority and baseline documented and reviewed.
+### M0 close-out
+
+- [x] Checked-in repository audit complete.
+- [x] Local target database documented as `autofield-ecomm`.
+- [x] Hosted staging/production drift verification deferred until
+      pre-deployment.
+- [x] `supabase/migrations/` established as the sole forward-only authority.
+- [x] SQL inspection pack retained for pre-deployment.
+- [x] Production baselining replaced with local baselining/rehearsal.
+- [x] Profile privilege-escalation remediation recorded as a mandatory M1
+      blocker.
+
+### M1 delivery
+
+- [ ] Local migration authority and baseline documented and reviewed.
 - [ ] M1 migration is additive, transactional where practical, and rerun-safe
       only through explicit migration history.
 - [ ] V1 tables are not destructively altered.
@@ -1001,4 +1040,4 @@ Responsibilities:
 - [ ] Guest status requires a hashed random token, not just an order UUID.
 - [ ] No plaintext merchant key/passphrase or encryption key appears in query
       results, logs, fixtures or types exposed to the browser.
-- [ ] M1 types are regenerated from the verified schema.
+- [ ] M1 types are regenerated from the verified local schema.
