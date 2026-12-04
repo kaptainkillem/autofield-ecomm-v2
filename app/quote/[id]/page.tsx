@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { notFound } from 'next/navigation'
 import { createSupabaseServerClient } from '@/lib/supabaseServer'
 import { createSuperAdminClient } from '@/lib/super-admin'
+import { getPrivateBusinessSettings } from '@/lib/server/business-settings'
 import { Breadcrumb } from '@/components/ui/Breadcrumb'
 import { FileText, Wrench, User, CheckCircle, Clock, XCircle } from 'lucide-react'
 import { QuoteActionButtons } from '@/components/public/QuoteActionButtons'
@@ -64,11 +65,7 @@ export default async function PublicQuotePage({ params, searchParams }: PageProp
     notFound()
   }
 
-  const { data: bizSettings } = await adminSupabase
-    .from('business_settings')
-    .select('bank_name, account_holder, account_number, branch_code, terms_conditions, document_footer')
-    .eq('workshop_id', quote.workshop_id)
-    .maybeSingle() as { data: Record<string, any> | null; error: any }
+  const bizSettings = await getPrivateBusinessSettings(quote.workshop_id)
 
   const hasBanking = bizSettings?.bank_name || bizSettings?.account_number
 

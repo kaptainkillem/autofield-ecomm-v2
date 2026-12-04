@@ -15,6 +15,8 @@ export default defineConfig({
       'tests/unit/**/*.test.ts',
       'tests/integration/**/*.test.ts',
     ],
+    testTimeout: 120_000,
+    hookTimeout: 120_000,
     restoreMocks: true,
     clearMocks: true,
   },

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
+import { assignDefaultWorkshopToClient } from '@/lib/server/workshop-assignment';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -42,6 +43,11 @@ export async function GET(request: Request) {
   if (error) {
     console.error('Auth code exchange error:', error.message);
     return NextResponse.redirect(`${origin}/signin?error=auth-callback-failed`);
+  }
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    await assignDefaultWorkshopToClient(user.id);
   }
 
   return response;

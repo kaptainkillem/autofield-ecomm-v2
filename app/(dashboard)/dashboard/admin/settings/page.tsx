@@ -99,14 +99,18 @@ function SettingsContent() {
       const workshopsId = getWorkshopIdFromSession(session)
       setWorkshopId(workshopsId)
 
-      const [profileRes, settingsRes] = await Promise.all([
+      const [profileRes, settingsResponse] = await Promise.all([
         (supabase as any).from('profiles').select('*').eq('id', user.id).single(),
-        (supabase as any).from('public_business_settings').select('*').eq('workshop_id', workshopsId).single(),
+        fetch('/api/admin/settings', { cache: 'no-store' }),
       ])
+
+      const settingsJson = settingsResponse.ok
+        ? await settingsResponse.json().catch(() => ({ settings: null }))
+        : { settings: null }
 
       if (profileRes.data) {
         const d = profileRes.data
-        const s = settingsRes.data
+        const s = settingsJson.settings
         setFormData({
           full_name: d.full_name ?? '', phone: d.phone ?? '',
           company_name: s?.company_name ?? '',
@@ -150,7 +154,6 @@ function SettingsContent() {
     if (!user) return
 
     const profilePayload = {
-      id: user.id,
       full_name: formData.full_name.trim() || null,
       phone: formData.phone.trim() || null,
       whatsapp_number: formData.whatsapp_number.trim() || null,
@@ -175,7 +178,11 @@ function SettingsContent() {
 
     try {
       await Promise.all([
-        (supabase as any).from('profiles').upsert(profilePayload),
+        (supabase as any).from('profiles').update({
+          full_name: profilePayload.full_name,
+          phone: profilePayload.phone,
+          whatsapp_number: profilePayload.whatsapp_number,
+        }).eq('id', user.id),
         saveAdminSettings(bizPayload),
       ])
       toast.success('Settings updated successfully!')

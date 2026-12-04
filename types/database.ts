@@ -264,6 +264,13 @@ export type Database = {
           whatsapp_number: string | null
           workshop_id: string
           years_experience: string | null
+          store_enabled: boolean
+          checkout_enabled: boolean
+          payfast_active_mode: string
+          is_vat_registered: boolean
+          vat_rate_bps: number
+          store_pickup_instructions: string | null
+          store_return_policy: string | null
         }
         Insert: {
           accent_color?: string
@@ -336,6 +343,13 @@ export type Database = {
           whatsapp_number?: string | null
           workshop_id?: string
           years_experience?: string | null
+          store_enabled?: boolean
+          checkout_enabled?: boolean
+          payfast_active_mode?: string
+          is_vat_registered?: boolean
+          vat_rate_bps?: number
+          store_pickup_instructions?: string | null
+          store_return_policy?: string | null
         }
         Update: {
           accent_color?: string
@@ -406,6 +420,13 @@ export type Database = {
           whatsapp_number?: string | null
           workshop_id?: string
           years_experience?: string | null
+          store_enabled?: boolean
+          checkout_enabled?: boolean
+          payfast_active_mode?: string
+          is_vat_registered?: boolean
+          vat_rate_bps?: number
+          store_pickup_instructions?: string | null
+          store_return_policy?: string | null
         }
         Relationships: [
           {
@@ -1623,8 +1644,619 @@ export type Database = {
         Relationships: []
       }
     }
+      store_inventory_events: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          delta: number
+          id: string
+          new_stock_qty: number
+          order_id: string | null
+          previous_stock_qty: number
+          product_id: string
+          reason: string
+          workshop_id: string
+        }
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          delta: number
+          id?: string
+          new_stock_qty: number
+          order_id?: string | null
+          previous_stock_qty: number
+          product_id: string
+          reason: string
+          workshop_id: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          delta?: number
+          id?: string
+          new_stock_qty?: number
+          order_id?: string | null
+          previous_stock_qty?: number
+          product_id?: string
+          reason?: string
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      store_notification_outbox: {
+        Row: {
+          attempt_count: number
+          created_at: string
+          dedupe_key: string
+          event_type: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string | null
+          order_id: string
+          recipient_email: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+          workshop_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          created_at?: string
+          dedupe_key: string
+          event_type: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string | null
+          order_id: string
+          recipient_email: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+          workshop_id: string
+        }
+        Update: {
+          attempt_count?: number
+          created_at?: string
+          dedupe_key?: string
+          event_type?: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string | null
+          order_id?: string
+          recipient_email?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      store_order_events: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          event_type: string
+          from_status: string | null
+          id: string
+          metadata: Json
+          note: string | null
+          order_id: string
+          to_status: string | null
+          workshop_id: string
+        }
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          event_type: string
+          from_status?: string | null
+          id?: string
+          metadata?: Json
+          note?: string | null
+          order_id: string
+          to_status?: string | null
+          workshop_id: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          event_type?: string
+          from_status?: string | null
+          id?: string
+          metadata?: Json
+          note?: string | null
+          order_id?: string
+          to_status?: string | null
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      store_order_items: {
+        Row: {
+          fitment_snapshot: string | null
+          id: string
+          line_total_cents: number
+          name_snapshot: string
+          order_id: string
+          product_id: string
+          quantity: number
+          sku_snapshot: string
+          unit_price_cents: number
+          workshop_id: string
+        }
+        Insert: {
+          fitment_snapshot?: string | null
+          id?: string
+          line_total_cents: number
+          name_snapshot: string
+          order_id: string
+          product_id: string
+          quantity: number
+          sku_snapshot: string
+          unit_price_cents: number
+          workshop_id: string
+        }
+        Update: {
+          fitment_snapshot?: string | null
+          id?: string
+          line_total_cents?: number
+          name_snapshot?: string
+          order_id?: string
+          product_id?: string
+          quantity?: number
+          sku_snapshot?: string
+          unit_price_cents?: number
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      store_orders: {
+        Row: {
+          admin_notes: string | null
+          attention_reason: string | null
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          checkout_idempotency_key: string
+          checkout_request_hash: string
+          created_at: string
+          currency: string
+          customer_email: string
+          customer_name: string
+          customer_note: string | null
+          customer_phone: string
+          customer_profile_id: string | null
+          fulfillment_status: string
+          gateway_payment_id: string | null
+          gateway_provider: string
+          gateway_status: string | null
+          guest_access_token_hash: string
+          id: string
+          is_vat_registered: boolean
+          needs_admin_attention: boolean
+          offline_refund_cents: number
+          order_number: string
+          paid_at: string | null
+          payment_status: string
+          picked_up_at: string | null
+          pickup_address: string
+          pickup_business_hours: string
+          pickup_instructions: string
+          pickup_workshop_name: string
+          ready_for_pickup_at: string | null
+          resolution_status: string
+          subtotal_cents: number
+          total_cents: number
+          updated_at: string
+          vat_included_cents: number
+          vat_number_snapshot: string | null
+          vat_rate_bps: number
+          version: number
+          workshop_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          attention_reason?: string | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          checkout_idempotency_key: string
+          checkout_request_hash: string
+          created_at?: string
+          currency?: string
+          customer_email: string
+          customer_name: string
+          customer_note?: string | null
+          customer_phone: string
+          customer_profile_id?: string | null
+          fulfillment_status?: string
+          gateway_payment_id?: string | null
+          gateway_provider?: string
+          gateway_status?: string | null
+          guest_access_token_hash: string
+          id?: string
+          is_vat_registered: boolean
+          needs_admin_attention?: boolean
+          offline_refund_cents?: number
+          order_number: string
+          paid_at?: string | null
+          payment_status?: string
+          picked_up_at?: string | null
+          pickup_address: string
+          pickup_business_hours: string
+          pickup_instructions: string
+          pickup_workshop_name: string
+          ready_for_pickup_at?: string | null
+          resolution_status?: string
+          subtotal_cents: number
+          total_cents: number
+          updated_at?: string
+          vat_included_cents: number
+          vat_number_snapshot?: string | null
+          vat_rate_bps: number
+          version?: number
+          workshop_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          attention_reason?: string | null
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          checkout_idempotency_key?: string
+          checkout_request_hash?: string
+          created_at?: string
+          currency?: string
+          customer_email?: string
+          customer_name?: string
+          customer_note?: string | null
+          customer_phone?: string
+          customer_profile_id?: string | null
+          fulfillment_status?: string
+          gateway_payment_id?: string | null
+          gateway_provider?: string
+          gateway_status?: string | null
+          guest_access_token_hash?: string
+          id?: string
+          is_vat_registered?: boolean
+          needs_admin_attention?: boolean
+          offline_refund_cents?: number
+          order_number?: string
+          paid_at?: string | null
+          payment_status?: string
+          picked_up_at?: string | null
+          pickup_address?: string
+          pickup_business_hours?: string
+          pickup_instructions?: string
+          pickup_workshop_name?: string
+          ready_for_pickup_at?: string | null
+          resolution_status?: string
+          subtotal_cents?: number
+          total_cents?: number
+          updated_at?: string
+          vat_included_cents?: number
+          vat_number_snapshot?: string | null
+          vat_rate_bps?: number
+          version?: number
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      store_payment_attempts: {
+        Row: {
+          amount_cents: number
+          config_version: number
+          created_at: string
+          expires_at: string
+          gateway_payment_id: string | null
+          id: string
+          m_payment_id: string
+          mode: string
+          order_id: string
+          payment_config_id: string
+          provider: string
+          status: string
+          updated_at: string
+          workshop_id: string
+        }
+        Insert: {
+          amount_cents: number
+          config_version: number
+          created_at?: string
+          expires_at: string
+          gateway_payment_id?: string | null
+          id?: string
+          m_payment_id: string
+          mode: string
+          order_id: string
+          payment_config_id: string
+          provider?: string
+          status?: string
+          updated_at?: string
+          workshop_id: string
+        }
+        Update: {
+          amount_cents?: number
+          config_version?: number
+          created_at?: string
+          expires_at?: string
+          gateway_payment_id?: string | null
+          id?: string
+          m_payment_id?: string
+          mode?: string
+          order_id?: string
+          payment_config_id?: string
+          provider?: string
+          status?: string
+          updated_at?: string
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      store_payment_events: {
+        Row: {
+          amount_fee_cents: number | null
+          amount_gross_cents: number | null
+          amount_net_cents: number | null
+          attempt_id: string | null
+          error_code: string | null
+          event_fingerprint: string
+          id: string
+          merchant_id: string
+          order_id: string | null
+          payload_sha256: string
+          payment_status: string
+          pf_payment_id: string
+          processed_at: string | null
+          processing_outcome: string
+          provider: string
+          received_at: string
+          sanitized_payload: Json
+          server_confirmed: boolean
+          signature_verified: boolean
+          source_verified: boolean
+          workshop_id: string
+        }
+        Insert: {
+          amount_fee_cents?: number | null
+          amount_gross_cents?: number | null
+          amount_net_cents?: number | null
+          attempt_id?: string | null
+          error_code?: string | null
+          event_fingerprint: string
+          id?: string
+          merchant_id: string
+          order_id?: string | null
+          payload_sha256: string
+          payment_status: string
+          pf_payment_id: string
+          processed_at?: string | null
+          processing_outcome?: string
+          provider?: string
+          received_at?: string
+          sanitized_payload?: Json
+          server_confirmed?: boolean
+          signature_verified?: boolean
+          source_verified?: boolean
+          workshop_id: string
+        }
+        Update: {
+          amount_fee_cents?: number | null
+          amount_gross_cents?: number | null
+          amount_net_cents?: number | null
+          attempt_id?: string | null
+          error_code?: string | null
+          event_fingerprint?: string
+          id?: string
+          merchant_id?: string
+          order_id?: string | null
+          payload_sha256?: string
+          payment_status?: string
+          pf_payment_id?: string
+          processed_at?: string | null
+          processing_outcome?: string
+          provider?: string
+          received_at?: string
+          sanitized_payload?: Json
+          server_confirmed?: boolean
+          signature_verified?: boolean
+          source_verified?: boolean
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      store_products: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          fitment_notes: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          is_featured: boolean
+          low_stock_threshold: number
+          name: string
+          price_cents: number
+          sku: string
+          slug: string
+          stock_qty: number
+          updated_at: string
+          updated_by: string | null
+          workshop_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          fitment_notes?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_featured?: boolean
+          low_stock_threshold?: number
+          name: string
+          price_cents: number
+          sku: string
+          slug: string
+          stock_qty?: number
+          updated_at?: string
+          updated_by?: string | null
+          workshop_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          fitment_notes?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_featured?: boolean
+          low_stock_threshold?: number
+          name?: string
+          price_cents?: number
+          sku?: string
+          slug?: string
+          stock_qty?: number
+          updated_at?: string
+          updated_by?: string | null
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      store_workshop_counters: {
+        Row: {
+          last_order_number: number
+          updated_at: string
+          workshop_id: string
+        }
+        Insert: {
+          last_order_number?: number
+          updated_at?: string
+          workshop_id: string
+        }
+        Update: {
+          last_order_number?: number
+          updated_at?: string
+          workshop_id?: string
+        }
+        Relationships: []
+      }
+      workshop_payment_configs: {
+        Row: {
+          config_version: number
+          created_at: string
+          encrypted_merchant_key: string
+          encrypted_passphrase: string
+          id: string
+          merchant_id: string
+          mode: string
+          provider: string
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
+          verified_order_id: string | null
+          workshop_id: string
+        }
+        Insert: {
+          config_version?: number
+          created_at?: string
+          encrypted_merchant_key: string
+          encrypted_passphrase: string
+          id?: string
+          merchant_id: string
+          mode: string
+          provider?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_order_id?: string | null
+          workshop_id: string
+        }
+        Update: {
+          config_version?: number
+          created_at?: string
+          encrypted_merchant_key?: string
+          encrypted_passphrase?: string
+          id?: string
+          merchant_id?: string
+          mode?: string
+          provider?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_order_id?: string | null
+          workshop_id?: string
+        }
+        Relationships: []
+      }
     Views: {
-      [_ in never]: never
+      public_business_settings: {
+        Row: {
+          accent_color: string
+          address: string | null
+          business_hours: string | null
+          business_type: string | null
+          callout_fee: number | null
+          city: string | null
+          company_name: string | null
+          contact_email: string | null
+          country: string | null
+          created_at: string | null
+          currency: string | null
+          default_deposit_percent: number | null
+          diagnostic_fee: number | null
+          document_footer: string | null
+          email_display_name: string | null
+          email_reply_to: string | null
+          experience_tagline: string | null
+          favicon_url: string | null
+          font_family: string | null
+          footer_show_company_reg: boolean | null
+          footer_show_email: boolean | null
+          footer_show_social: boolean | null
+          heading_color: string | null
+          hero_bg_color: string | null
+          hero_description: string | null
+          hero_image_url: string | null
+          hero_text_color: string | null
+          hero_title: string | null
+          home_page_content: Json | null
+          hourly_rate: number | null
+          logo_url: string | null
+          nav_links: Json | null
+          notification_email: boolean
+          notification_push: boolean
+          notification_whatsapp: boolean
+          og_image_url: string | null
+          phone: string | null
+          primary_color: string
+          primary_text_color: string | null
+          registration_number: string | null
+          region: string | null
+          response_time: string | null
+          secondary_text_color: string | null
+          service_radius: string | null
+          service_tagline: string | null
+          site_name: string | null
+          smtp_note: string | null
+          social_links: Json | null
+          specializations: string[] | null
+          subtext_color: string | null
+          terms_conditions: string | null
+          updated_at: string | null
+          vat_number: string | null
+          whatsapp_auto_reply: string | null
+          whatsapp_business_only: boolean
+          whatsapp_number: string | null
+          workshop_id: string
+          years_experience: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       cleanup_old_notifications: { Args: never; Returns: undefined }
@@ -1657,6 +2289,89 @@ export type Database = {
         }
         Returns: undefined
       }
+      adjust_store_product_stock: {
+        Args: {
+          p_actor_user_id: string | null
+          p_delta: number
+          p_expected_stock_qty: number | null
+          p_product_id: string
+          p_reason: string
+          p_workshop_id: string
+        }
+        Returns: Json
+      }
+      cancel_store_order: {
+        Args: {
+          p_actor_user_id: string | null
+          p_expected_version: number
+          p_order_id: string
+          p_reason: string
+          p_workshop_id: string
+        }
+        Returns: Json
+      }
+      confirm_store_order_payment: {
+        Args: {
+          p_amount_gross_cents: number
+          p_attempt_id: string
+          p_event_fingerprint: string
+          p_merchant_id: string
+          p_payload_sha256: string
+          p_payment_status: string
+          p_pf_payment_id: string
+          p_sanitized_payload: Json
+          p_workshop_id: string
+        }
+        Returns: Json
+      }
+      create_store_checkout: {
+        Args: {
+          p_customer_email: string
+          p_customer_name: string
+          p_customer_note: string | null
+          p_customer_phone: string
+          p_guest_token_hash: string
+          p_idempotency_key: string
+          p_items: Json
+          p_request_hash: string
+          p_workshop_id: string
+        }
+        Returns: Json
+      }
+      mark_store_payment_review: {
+        Args: {
+          p_attempt_id: string
+          p_event_id: string
+          p_order_id: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
+      resolve_store_order_offline: {
+        Args: {
+          p_actor_user_id: string | null
+          p_expected_version: number
+          p_note: string
+          p_offline_refund_cents: number
+          p_order_id: string
+          p_resolution_status: string
+          p_workshop_id: string
+        }
+        Returns: Json
+      }
+      transition_store_order_fulfillment: {
+        Args: {
+          p_actor_user_id: string | null
+          p_expected_version: number
+          p_from: string
+          p_note: string | null
+          p_order_id: string
+          p_to: string
+          p_workshop_id: string
+        }
+        Returns: Json
+      }
+      v2_store_set_updated_at: { Args: never; Returns: unknown }
     }
     Enums: {
       [_ in never]: never

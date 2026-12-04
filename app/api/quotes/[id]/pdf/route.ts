@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabaseServer'
 import { createSuperAdminClient } from '@/lib/super-admin'
+import { getPrivateBusinessSettings } from '@/lib/server/business-settings'
 import { verifyStaffUser } from '@/lib/admin-auth'
 import { checkRateLimit } from '@/lib/rate-limiter'
 import { renderToBuffer } from '@react-pdf/renderer'
@@ -88,9 +89,9 @@ export async function POST(
     return NextResponse.json({ error: 'Quote not found' }, { status: 404 })
   }
 
-  const [{ data: profile }, { data: settings }] = await Promise.all([
+  const [{ data: profile }, settings] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', auth.userId).single() as any,
-    supabase.from('public_business_settings' as any).select('*').eq('workshop_id', auth.workshopId!).single() as any,
+    getPrivateBusinessSettings(auth.workshopId!),
   ])
 
   const logoBase64 = null

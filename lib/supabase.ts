@@ -52,13 +52,12 @@ export function getRoleFromSession(session: { access_token?: string } | null): s
 
 export const supabaseHelpers = {
   auth: {
-    signUp: async (email: string, password: string, workshopId?: string) => {
+    signUp: async (email: string, password: string) => {
       return supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
-          data: workshopId ? { workshop_id: workshopId } : undefined,
         },
       });
     },
@@ -76,7 +75,7 @@ export const supabaseHelpers = {
     upsert: async (updates: Omit<TablesInsert<'profiles'>, 'id'>) => {
       const userId = await getCurrentUserId();
       if (!userId) throw new Error('Not authenticated');
-      return supabase.from('profiles').upsert({ id: userId, ...updates } as TablesInsert<'profiles'>);
+      return supabase.from('profiles').update(updates).eq('id', userId);
     },
     updateOnboarding: async (completed: boolean) => {
       const userId = await getCurrentUserId();

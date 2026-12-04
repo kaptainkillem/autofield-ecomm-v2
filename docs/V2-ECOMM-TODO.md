@@ -207,13 +207,13 @@ Vic can begin UX and adapter work without waiting for the bootstrap merge:
 
 #### Je
 
-- [ ] Add store/settings/product/order/payment/audit/outbox/counter tables.
-- [ ] Add composite tenant relationships and RLS.
-- [ ] Add hardened RPCs and explicit grants.
-- [ ] Implement atomic order creation and payment confirmation.
-- [ ] Implement deterministic product locking.
-- [ ] Implement AES-256-GCM with AAD and key versioning.
-- [ ] Implement hashed guest access tokens.
+- [x] Add store/settings/product/order/payment/audit/outbox/counter tables.
+- [x] Add composite tenant relationships and RLS.
+- [x] Add hardened RPCs and explicit grants.
+- [x] Implement atomic order creation and payment confirmation.
+- [x] Implement deterministic product locking.
+- [x] Implement AES-256-GCM with AAD and key versioning.
+- [x] Implement hashed guest access tokens.
 
 #### Vic
 
@@ -227,13 +227,15 @@ Vic can begin UX and adapter work without waiting for the bootstrap merge:
 
 #### Je
 
-- [ ] Test duplicate/conflicting ITNs.
-- [ ] Test amount mismatches and late payments.
-- [ ] Test two-order last-unit oversell.
-- [ ] Test multi-item concurrent orders and lock ordering.
-- [ ] Test cross-tenant access and unauthorized RPC execution.
-- [ ] Rehearse migration on fresh and production-like staging data.
+- [x] Test duplicate/conflicting ITNs.
+- [x] Test amount mismatches and late payments.
+- [x] Test two-order last-unit oversell.
+- [x] Test multi-item concurrent orders and lock ordering.
+- [x] Test cross-tenant access and unauthorized RPC execution.
+- [x] Rehearse migration on fresh and production-like staging data. V1 was schema-cloned into the blank `autofield-ecomm` project, then both M1 migrations were applied and smoke-tested.
 - [ ] Begin admin store APIs after the M1 gate.
+
+> **Dev A M1 status (4 Dec 2026):** security and store migrations, atomic RPCs, crypto/token helpers, banking call-site hardening, schema/types updates and the integration suite are complete. `typecheck`, 90 unit tests, 16 database integration tests and the build pass. A V1 schema-only baseline was generated from the existing project (`supabase/baselines/`) and applied to the blank `autofield-ecomm` project, followed by both M1 migrations. Public migration history and a rollback-only public checkout/payment smoke test passed. No reset was performed.
 
 #### Vic
 

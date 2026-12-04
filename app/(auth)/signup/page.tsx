@@ -35,14 +35,11 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [workshopId, setWorkshopId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const emailParam = params.get('email')
     if (emailParam) setEmail(emailParam)
-    const wsId = params.get('workshop_id')
-    if (wsId) setWorkshopId(wsId)
   }, [])
 
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -97,7 +94,7 @@ export default function SignUpPage() {
       return
     }
 
-    const { error: authError } = await supabaseHelpers.auth.signUp(email, password, workshopId);
+    const { error: authError } = await supabaseHelpers.auth.signUp(email, password);
 
     setLoading(false);
 
