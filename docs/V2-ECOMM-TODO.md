@@ -148,19 +148,19 @@ Vic has slightly more available capacity. If Vic finishes early, Vic owns additi
 #### Je
 
 - [ ] Confirm this repository's Vercel project and GitHub secrets do **not** deploy to V1 production.
-- [ ] Create `chore/test-bootstrap`.
-- [ ] Install only `vitest` and `@playwright/test`.
-- [ ] Install Chromium for Playwright.
-- [ ] Add test/typecheck scripts.
-- [ ] Update `.gitignore` for test artifacts and arbitrary `.env.*` files while preserving `.env.example`.
-- [ ] Save this master TODO.
-- [ ] Run typecheck, tool-version checks and build.
-- [ ] Stop on baseline failures; do not repair unrelated application code.
-- [ ] Push the branch and open the bootstrap PR.
+- [x] Create `chore/test-bootstrap`.
+- [x] Install only `vitest` and `@playwright/test` (Vitest `3.2.7`, Playwright `1.65.2`).
+- [x] Install Chromium for Playwright.
+- [x] Add test/typecheck scripts.
+- [x] Update `.gitignore` for test artifacts and arbitrary `.env.*` files while preserving `.env.example`.
+- [x] Save this master TODO.
+- [x] Run typecheck, tool-version checks and build.
+- [x] Stop on baseline failures; do not repair unrelated application code. The Lucide type failure was reported before the separately approved dependency fix.
+- [x] Push the branch and open the bootstrap PR (`chore/test-bootstrap`, merged as PR #1).
 - [ ] Confirm isolated staging Supabase and preview environment.
-- [ ] Set `PAYFAST_ALLOW_LIVE=false` locally and in staging.
-- [ ] Arrange read-only schema inspection access.
-- [ ] Begin M0 backend inventory after the bootstrap PR is available.
+- [ ] Set `PAYFAST_ALLOW_LIVE=false` locally and in staging. Only the `.env.example` placeholder is currently present.
+- [ ] Arrange read-only schema inspection access. SQL inspection pack is ready and awaiting execution.
+- [x] Begin M0 backend inventory after the bootstrap PR is available.
 
 #### Vic
 
@@ -177,13 +177,15 @@ Vic can begin UX and adapter work without waiting for the bootstrap merge:
 
 #### Je
 
-- [ ] Complete live/staging and repository DB inventory.
-- [ ] Establish `supabase/migrations/` as forward-only authority.
-- [ ] Freeze legacy root migrations as do-not-replay.
-- [ ] Finalize M1 SQL, composite tenant relationships and grant matrix.
-- [ ] Complete transport DTOs and Zod schemas.
-- [ ] Complete official PayFast known-vector tests.
-- [ ] Document encryption-key rotation and CSP requirements.
+- [ ] Complete live/staging and repository DB inventory. Repository audit is complete; staging/production SQL results are pending.
+- [x] Establish `supabase/migrations/` as forward-only authority in the migration design. Live baseline remains pending.
+- [x] Freeze legacy root migrations as do-not-replay in the migration design.
+- [x] Finalize M1 SQL, composite tenant relationships and grant matrix.
+- [x] Complete transport DTOs and Zod schemas.
+- [x] Complete official PayFast known-vector tests using the pinned official PayFast PHP SDK fixture.
+- [x] Document encryption-key rotation and CSP requirements.
+
+> **Dev A M0 status (4 Dec 2026):** `feat/v2-backend-m0` pushed at `c30596d`; typecheck, 58 unit tests and production build pass. Live/staging verification, staging environment confirmation and joint integration gate remain open.
 
 #### Vic
 
