@@ -260,6 +260,8 @@ Vic can begin UX and adapter work without waiting for the bootstrap merge:
 
 > **Dev A M4 status (4 Dec 2026):** expired-attempt ITN guard, expiry/stale-pending sweep, tenant-scoped reconciliation (`reprocess_verified_event` / `acknowledge_review`), sanitised notification delivery summaries, failed-only notification retry, and scoped non-blocking outbox delivery are implemented. The additive M4 migration is applied to `autofield-ecomm` and recorded in migration history. M4 backend is complete locally: 102 unit tests, 38 integration tests and the build pass; post-suite checks show zero test users/workshops/store rows/images. Branch remains local and unpushed.
 
+> **Dev A M5 status (4 Dec 2026):** the read-only tenant-scoped sales-summary API, optional Johannesburg-month date handling, consolidated security/concurrency/secret-leakage hardening suite, operations runbook and staged launch checklist are complete. 107 unit tests, 42 integration tests and the build pass; post-suite checks show zero test users/workshops/store rows/images and all 33 Storage objects preserved. Dev A backend M0–M5 is complete locally; the branch remains local and unpushed.
+
 #### Vic
 
 - [ ] Complete admin settings/payments/products pages.
@@ -311,11 +313,11 @@ No new feature work after end-to-end sandbox sign-off.
 
 #### Je
 
-- [ ] Complete RLS, security, concurrency and reconciliation tests.
+- [x] Complete RLS, security, concurrency and reconciliation tests.
 - [ ] Review logs for secrets and unnecessary PII.
 - [ ] Confirm backup, migration rollback and feature-disable procedures.
-- [ ] Prepare the live-pilot runbook.
-- [ ] Complete read-only sales-summary API.
+- [x] Prepare the live-pilot runbook.
+- [x] Complete read-only sales-summary API.
 
 #### Vic
 
